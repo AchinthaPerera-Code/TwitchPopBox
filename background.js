@@ -1,24 +1,46 @@
-chrome.action.onClicked.addListener(async (tab) => {
-  if (!tab || !tab.url) return;
+import { openPopBox } from './pip.js';
 
-  const twitchRegex = /^https:\/\/www\.twitch\.tv\/([a-zA-Z0-9_]+)(\?.*)?$/;
-  const match = tab.url.match(twitchRegex);
-  if (!match) {
-    chrome.notifications.create({
-      type: 'basic',
-      iconUrl: 'icon128.png',
-      title: 'Twitch DocPiP Popout',
-      message: 'Not a valid Twitch stream page.'
-    });
+// Twitch paths that look like /<name> but are not channels.
+const RESERVED = new Set([
+  'directory', 'downloads', 'drops', 'friends', 'inventory', 'jobs', 'login',
+  'moderator', 'p', 'popout', 'prime', 'search', 'settings', 'signup', 'store',
+  'subscriptions', 'turbo', 'videos', 'wallet',
+]);
+
+function channelFromUrl(url) {
+  try {
+    const { hostname, pathname } = new URL(url);
+    if (hostname !== 'www.twitch.tv') return null;
+    const match = pathname.match(/^\/([a-zA-Z0-9_]{1,25})\/?$/);
+    if (!match || RESERVED.has(match[1].toLowerCase())) return null;
+    return match[1];
+  } catch {
+    return null;
+  }
+}
+
+async function flashError(tabId, title) {
+  await chrome.action.setBadgeBackgroundColor({ tabId, color: '#e91916' });
+  await chrome.action.setBadgeText({ tabId, text: '!' });
+  await chrome.action.setTitle({ tabId, title });
+  setTimeout(() => {
+    chrome.action.setBadgeText({ tabId, text: '' }).catch(() => {});
+    chrome.action.setTitle({ tabId, title: '' }).catch(() => {});
+  }, 3000);
+}
+
+chrome.action.onClicked.addListener(async (tab) => {
+  const channel = tab?.url && channelFromUrl(tab.url);
+  if (!channel) {
+    await flashError(tab.id, 'Open a Twitch channel page first (e.g. twitch.tv/shroud)');
     return;
   }
 
-  // Send message to content script to trigger PiP
-  chrome.scripting.executeScript({
+  // Injected only when clicked (activeTab), so nothing runs on Twitch otherwise.
+  const [{ result } = {}] = await chrome.scripting.executeScript({
     target: { tabId: tab.id },
-    func: (channel) => {
-      window.postMessage({ type: 'START_DOC_PIP', channel }, '*');
-    },
-    args: [match[1]],
+    func: openPopBox,
+    args: [channel],
   });
+  if (result && result !== 'ok') await flashError(tab.id, `PopBox failed: ${result}`);
 });

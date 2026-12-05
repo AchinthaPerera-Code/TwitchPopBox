@@ -10,7 +10,8 @@ A Chrome extension that allows you to open a Twitch stream and its chat in a flo
 - 🪟 **Resizable and always-on-top**: Move and resize the window as you like.
 - 🔄 **Responsive layout**: Video and chat are side-by-side on large windows, and toggleable on small windows.
 - 🖱️ **Toggle chat visibility**: In small windows, switch between video and chat with a button.
-- 🚫 **No unnecessary files**: Clean, minimal codebase.
+- 🪶 **Lightweight**: No background content scripts. Code is injected only when you click the icon, and the layout is pure CSS (no JS runs while resizing).
+- 🔁 **Click again to refresh**: Re-clicking replaces the open PopBox instead of stacking windows.
 
 ---
 
@@ -37,8 +38,10 @@ A Chrome extension that allows you to open a Twitch stream and its chat in a flo
 
 ## Permissions
 
-- `scripting`, `tabs`, `notifications`: Required for interacting with Twitch tabs and showing notifications.
-- `host_permissions`: `https://www.twitch.tv/*` — Only needed for Twitch pages.
+- `activeTab`: Lets the extension touch the current tab **only when you click its icon**.
+- `scripting`: Used to open the PiP window in that tab.
+
+Nothing runs on Twitch until you click the icon, and the extension has no standing access to any site.
 
 ---
 
@@ -48,8 +51,10 @@ A Chrome extension that allows you to open a Twitch stream and its chat in a flo
   - Extensions only run in top-level pages, not in iframes inside PiP windows. This is a browser security limitation.
 - **Chat or video not visible in small windows?**
   - Use the toggle button to switch between them.
+- **Icon shows a red `!`?**
+  - You are not on a channel page (e.g. `twitch.tv/shroud`). Hover the icon to see the reason.
 - **Extension not working?**
-  - Make sure you are on a Twitch stream page and have allowed all required permissions.
+  - Requires Chrome 116 or newer (Document Picture-in-Picture API).
 
 ---
 
