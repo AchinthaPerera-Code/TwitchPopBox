@@ -93,6 +93,26 @@ export async function openPopBox(channel) {
     #bar button:hover { opacity: 1; }
     #pane-toggle { display: none; }
 
+    /* One-time tip about the optional emotes (shown/hidden by setEmotes). */
+    #tip {
+      position: fixed; left: 8px; bottom: 8px; z-index: 2;
+      max-width: min(340px, calc(100vw - 16px)); box-sizing: border-box;
+      display: flex; gap: 8px; align-items: flex-start;
+      padding: 10px 12px; border-radius: 6px;
+      background: #18181b; color: #efeff1; border: 1px solid #9147ff;
+      box-shadow: 0 4px 16px rgba(0,0,0,.5);
+      font: 13px/1.4 system-ui, sans-serif;
+    }
+    #tip[hidden] { display: none; }
+    #tip p { margin: 0 0 8px; }
+    #tip .row { display: flex; gap: 6px; }
+    #tip button {
+      font: 600 12px/1 system-ui, sans-serif; color: #fff; background: #9147ff;
+      border: 0; border-radius: 4px; padding: 6px 10px; cursor: pointer;
+    }
+    #tip .secondary { background: #3a3a3d; }
+    #tip-close { background: none !important; padding: 0 2px !important; font-size: 16px !important; }
+
     /* Side-by-side in a narrow window: show one pane at a time. */
     @media (max-width: 519px) {
       #app[data-layout=h] { grid-template-columns: 1fr; }
@@ -116,6 +136,18 @@ export async function openPopBox(channel) {
       <div class="pane" id="chat">
         <iframe src="https://www.twitch.tv/popout/${ch}/chat?popout="></iframe>
       </div>
+    </div>
+    <div id="tip" role="status" hidden>
+      <div>
+        <p><strong>New: 7TV, BTTV &amp; FFZ emotes in chat.</strong>
+           They're off by default. Turn them on and Chrome will ask once for
+           permission to download emote lists.</p>
+        <div class="row">
+          <button id="tip-on" type="button">Turn on emotes</button>
+          <button id="tip-later" type="button" class="secondary">Not now</button>
+        </div>
+      </div>
+      <button id="tip-close" type="button" aria-label="Dismiss">×</button>
     </div>
     <div id="bar">
       <button id="pane-toggle" type="button">Show Chat</button>
@@ -151,9 +183,20 @@ export async function openPopBox(channel) {
   });
 
   // The extension handles this (it may need to ask for permission first).
-  $('emotes-toggle').addEventListener('click', () => {
+  const toggleEmotes = () => {
     chrome.runtime.sendMessage({ type: 'popbox:toggle-emotes' }).catch(() => {});
-  });
+  };
+  $('emotes-toggle').addEventListener('click', toggleEmotes);
+
+  // Emotes tip: "Turn on" acts like the Emotes button; the others dismiss it
+  // for good. setEmotes() decides whether it's shown.
+  const dismissTip = () => {
+    $('tip').hidden = true;
+    save({ tipDismissed: true });
+  };
+  $('tip-on').addEventListener('click', toggleEmotes);
+  $('tip-later').addEventListener('click', dismissTip);
+  $('tip-close').addEventListener('click', dismissTip);
 
   paneBtn.addEventListener('click', () => {
     paneBtn.textContent = app.classList.toggle('show-chat') ? 'Show Video' : 'Show Chat';

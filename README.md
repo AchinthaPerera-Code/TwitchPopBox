@@ -36,6 +36,7 @@ A Chrome extension that allows you to open a Twitch stream and its chat in a flo
 4. Hover the window to reveal the controls (top right):
    - **Chat below / Chat beside** switches between vertical and horizontal layouts.
    - **Emotes: On/Off** shows or hides 7TV, BTTV and FFZ emotes. The first time, a settings dialog opens: tick the box and allow access when Chrome asks.
+   - Until you turn emotes on (or dismiss it), a tip in the corner of the window explains this, with a **Turn on emotes** button.
    - Drag the purple divider to give the stream or chat more space.
    - In a narrow side-by-side window, **Show Chat / Show Video** switches between the two.
 

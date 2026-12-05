@@ -15,6 +15,18 @@ export function setEmotes(emotes) {
     btn.textContent = emotes ? 'Emotes: On' : 'Emotes: Off';
     btn.setAttribute('aria-pressed', String(Boolean(emotes)));
   }
+  // Tip about the optional emotes: shown while they're off, until the user
+  // dismisses it. Turning emotes on also retires it for good.
+  const tip = pip?.document.getElementById('tip');
+  if (tip) {
+    const KEY = 'ttv-popbox';
+    let prefs = {};
+    try { prefs = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+    if (emotes && !prefs.tipDismissed) {
+      try { localStorage.setItem(KEY, JSON.stringify({ ...prefs, tipDismissed: true })); } catch {}
+    }
+    tip.hidden = Boolean(emotes) || Boolean(prefs.tipDismissed);
+  }
   if (!frame) return 'no PopBox chat';
 
   state.emoteMap = emotes ? new Map(Object.entries(emotes)) : null;
