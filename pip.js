@@ -12,7 +12,12 @@ export async function openPopBox(channel) {
   let layout = prefs.layout === 'v' ? 'v' : 'h'; // h = side-by-side, v = chat below stream
   const split = { h: prefs.splitH ?? 70, v: prefs.splitV ?? 68 }; // stream share, in %
 
+  // State shared across clicks (this script's world persists in the tab).
+  const state = (window.__ttvPopBox ??= { current: null, pausedByUs: false });
+
   // Re-clicking replaces any open PopBox instead of stacking windows.
+  // Detach first so the old window's close handler doesn't resume the tab.
+  state.current = null;
   documentPictureInPicture.window?.close();
 
   let pip;
@@ -23,6 +28,32 @@ export async function openPopBox(channel) {
   } catch (err) {
     return err.message;
   }
+  state.current = pip;
+
+  // Pause the tab's own player while PopBox is open, so the stream isn't
+  // downloaded and decoded twice. Uses Twitch's play/pause button so its
+  // player stays in sync (and rejoins the live edge on resume).
+  const tabVideo = () => document.querySelector('video');
+  const setTabPlaying = (play) => {
+    const v = tabVideo();
+    if (!v || v.paused !== play) return; // already in the wanted state
+    const btn = document.querySelector('[data-a-target="player-play-pause-button"]');
+    if (btn) btn.click();
+    else if (play) v.play().catch(() => {});
+    else v.pause();
+  };
+  const tabPath = location.pathname;
+  if (tabVideo() && !tabVideo().paused) {
+    setTabPlaying(false);
+    state.pausedByUs = true;
+  }
+  pip.addEventListener('pagehide', () => {
+    if (state.current !== pip) return; // replaced by a newer PopBox
+    state.current = null;
+    // Only resume what we paused, and only if the tab is still on that channel.
+    if (state.pausedByUs && location.pathname === tabPath) setTabPlaying(true);
+    state.pausedByUs = false;
+  });
 
   const doc = pip.document;
   const ch = encodeURIComponent(channel);

@@ -12,6 +12,7 @@ A Chrome extension that allows you to open a Twitch stream and its chat in a flo
 - ↔️ **Draggable divider**: Drag the purple bar to resize stream vs. chat (arrow keys work too, double-click resets). The size is remembered per layout.
 - 🖱️ **Toggle chat visibility**: In small windows, switch between video and chat with a button.
 - 😎 **7TV, BTTV & FFZ emotes in chat**: Global and channel emotes from all three are shown in the PopBox chat, including zero-width (overlay) emotes. Hover an emote to see its name and source. No other extension needed.
+- ⏸️ **No double streaming**: The stream in your Twitch tab is paused while PopBox is open and resumes when you close it, so the video isn't downloaded and decoded twice. (If you'd paused it yourself, it stays paused.)
 - 🪶 **Lightweight**: No background content scripts. Code is injected only when you click the icon, and the layout is pure CSS (no JS runs while resizing).
 - 🔁 **Click again to refresh**: Re-clicking replaces the open PopBox instead of stacking windows.
 
