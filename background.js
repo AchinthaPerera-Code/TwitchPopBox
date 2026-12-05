@@ -1,4 +1,6 @@
 import { openPopBox } from './pip.js';
+import { attachEmotes } from './chat-emotes.js';
+import { fetchEmotes } from './emotes.js';
 
 // Twitch paths that look like /<name> but are not channels.
 const RESERVED = new Set([
@@ -36,11 +38,30 @@ chrome.action.onClicked.addListener(async (tab) => {
     return;
   }
 
+  // Start fetching 7TV/BTTV/FFZ emotes right away, but don't wait for them:
+  // the PiP window must open while the click's user activation is still fresh.
+  const emotesPromise = fetchEmotes(channel).catch((err) => {
+    console.warn('[PopBox] emotes unavailable:', err.message);
+    return null;
+  });
+
   // Injected only when clicked (activeTab), so nothing runs on Twitch otherwise.
   const [{ result } = {}] = await chrome.scripting.executeScript({
     target: { tabId: tab.id },
     func: openPopBox,
     args: [channel],
   });
-  if (result && result !== 'ok') await flashError(tab.id, `PopBox failed: ${result}`);
+  if (result && result !== 'ok') {
+    await flashError(tab.id, `PopBox failed: ${result}`);
+    return;
+  }
+
+  const emotes = await emotesPromise;
+  if (emotes && Object.keys(emotes).length) {
+    await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: attachEmotes,
+      args: [emotes],
+    }).catch((err) => console.warn('[PopBox] could not attach emotes:', err.message));
+  }
 });

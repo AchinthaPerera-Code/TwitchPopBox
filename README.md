@@ -11,6 +11,7 @@ A Chrome extension that allows you to open a Twitch stream and its chat in a flo
 - 🔄 **Horizontal or vertical layout**: Chat beside the stream, or chat as a strip below it (great for tall, narrow windows while gaming). Switch with the **Chat below / Chat beside** button; your choice is remembered.
 - ↔️ **Draggable divider**: Drag the purple bar to resize stream vs. chat (arrow keys work too, double-click resets). The size is remembered per layout.
 - 🖱️ **Toggle chat visibility**: In small windows, switch between video and chat with a button.
+- 😎 **7TV, BTTV & FFZ emotes in chat**: Global and channel emotes from all three are shown in the PopBox chat, including zero-width (overlay) emotes. Hover an emote to see its name and source. No other extension needed.
 - 🪶 **Lightweight**: No background content scripts. Code is injected only when you click the icon, and the layout is pure CSS (no JS runs while resizing).
 - 🔁 **Click again to refresh**: Re-clicking replaces the open PopBox instead of stacking windows.
 
@@ -43,14 +44,18 @@ A Chrome extension that allows you to open a Twitch stream and its chat in a flo
 - `activeTab`: Lets the extension touch the current tab **only when you click its icon**.
 - `scripting`: Used to open the PiP window in that tab.
 
-Nothing runs on Twitch until you click the icon, and the extension has no standing access to any site.
+- `host_permissions` for `gql.twitch.tv`, `7tv.io` and `api.betterttv.net`: Used only to look up the channel and download its 7TV / BTTV / FFZ emote lists (FFZ is fetched through BTTV's cache).
+
+Nothing runs on Twitch until you click the icon.
 
 ---
 
 ## Troubleshooting
 
 - **Other Twitch extensions do not work in the chat?**
-  - Extensions only run in top-level pages, not in iframes inside PiP windows. This is a browser security limitation.
+  - Extensions generally don't run inside the PiP window. PopBox renders 7TV, BTTV and FFZ emotes itself; other features of those extensions (badges, name paints, emote tab-completion) are not available.
+- **No third-party emotes?**
+  - They appear a moment after the window opens. If a channel has no 7TV/BTTV/FFZ emotes, only global ones are shown.
 - **Chat or video not visible in small windows?**
   - Use the toggle button to switch between them.
 - **Icon shows a red `!`?**
