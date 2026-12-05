@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>TTV PopBox settings</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font: 14px/1.5 system-ui, sans-serif; margin: 16px; min-width: 360px; }
+    label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+    input { margin-top: 3px; accent-color: #9147ff; width: 16px; height: 16px; }
+    strong { display: block; }
+    p { margin: 4px 0 0; opacity: .75; font-size: 13px; }
+    #status { margin-top: 12px; min-height: 1.5em; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <label>
+    <input type="checkbox" id="emotes">
+    <span>
+      <strong>Show 7TV, BTTV and FFZ emotes in chat</strong>
+      <p>Downloads the channel's public emote lists from 7TV, BetterTTV and FrankerFaceZ.
+         Chrome will ask you to allow access to those sites the first time.</p>
+    </span>
+  </label>
+  <div id="status" role="status"></div>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

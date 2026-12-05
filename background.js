@@ -1,6 +1,6 @@
 import { openPopBox } from './pip.js';
-import { attachEmotes } from './chat-emotes.js';
-import { fetchEmotes } from './emotes.js';
+import { setEmotes } from './chat-emotes.js';
+import { fetchEmotes, EMOTE_ORIGINS } from './emotes.js';
 
 // Twitch paths that look like /<name> but are not channels.
 const RESERVED = new Set([
@@ -31,6 +31,61 @@ async function flashError(tabId, title) {
   }, 3000);
 }
 
+// --- Emote setting -----------------------------------------------------------
+// Emotes are off by default. Turning them on needs the optional host
+// permissions, which Chrome only lets us request from an extension page.
+
+const hasEmotePermission = () => chrome.permissions.contains({ origins: EMOTE_ORIGINS });
+
+async function emotesEnabled() {
+  const { emotes } = await chrome.storage.local.get('emotes');
+  return emotes === true && (await hasEmotePermission());
+}
+
+// The open PopBox (one at a time), kept in session storage so it survives
+// the service worker going idle.
+const getOpen = async () => (await chrome.storage.session.get('popbox')).popbox ?? null;
+const setOpen = (popbox) => chrome.storage.session.set({ popbox });
+
+async function applyEmotes(tabId, channel, emotesPromise) {
+  let emotes = null;
+  if (emotesPromise ?? (await emotesEnabled())) {
+    emotes = await (emotesPromise ?? fetchEmotes(channel)).catch((err) => {
+      console.warn('[PopBox] emotes unavailable:', err.message);
+      return {};
+    });
+  }
+  await chrome.scripting.executeScript({
+    target: { tabId },
+    func: setEmotes,
+    args: [emotes],
+  }).catch((err) => console.warn('[PopBox] could not update emotes:', err.message));
+}
+
+async function refreshOpenPopBox() {
+  const open = await getOpen();
+  if (open) await applyEmotes(open.tabId, open.channel);
+}
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && 'emotes' in changes) refreshOpenPopBox();
+});
+chrome.permissions.onRemoved.addListener(refreshOpenPopBox);
+
+chrome.runtime.onMessage.addListener((msg, sender) => {
+  if (msg?.type === 'popbox:closed') {
+    getOpen().then((open) => { if (open?.tabId === sender.tab?.id) setOpen(null); });
+  } else if (msg?.type === 'popbox:toggle-emotes') {
+    (async () => {
+      if (await emotesEnabled()) await chrome.storage.local.set({ emotes: false });
+      else if (await hasEmotePermission()) await chrome.storage.local.set({ emotes: true });
+      else await chrome.runtime.openOptionsPage(); // asks for permission there
+    })();
+  }
+});
+
+// --- Toolbar click -----------------------------------------------------------
+
 chrome.action.onClicked.addListener(async (tab) => {
   const channel = tab?.url && channelFromUrl(tab.url);
   if (!channel) {
@@ -38,30 +93,23 @@ chrome.action.onClicked.addListener(async (tab) => {
     return;
   }
 
-  // Start fetching 7TV/BTTV/FFZ emotes right away, but don't wait for them:
+  // If emotes are on, start fetching right away, but don't wait for them:
   // the PiP window must open while the click's user activation is still fresh.
-  const emotesPromise = fetchEmotes(channel).catch((err) => {
-    console.warn('[PopBox] emotes unavailable:', err.message);
-    return null;
-  });
+  const emotesOn = await emotesEnabled();
+  const emotesPromise = emotesOn ? fetchEmotes(channel) : null;
+  emotesPromise?.catch(() => {}); // handled in applyEmotes
 
   // Injected only when clicked (activeTab), so nothing runs on Twitch otherwise.
   const [{ result } = {}] = await chrome.scripting.executeScript({
     target: { tabId: tab.id },
     func: openPopBox,
-    args: [channel],
+    args: [channel, emotesOn],
   });
   if (result && result !== 'ok') {
     await flashError(tab.id, `PopBox failed: ${result}`);
     return;
   }
 
-  const emotes = await emotesPromise;
-  if (emotes && Object.keys(emotes).length) {
-    await chrome.scripting.executeScript({
-      target: { tabId: tab.id },
-      func: attachEmotes,
-      args: [emotes],
-    }).catch((err) => console.warn('[PopBox] could not attach emotes:', err.message));
-  }
+  await setOpen({ tabId: tab.id, channel });
+  if (emotesOn) await applyEmotes(tab.id, channel, emotesPromise);
 });

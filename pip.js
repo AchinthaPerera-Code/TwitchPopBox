@@ -1,6 +1,6 @@
 // Runs inside the Twitch tab (injected via chrome.scripting.executeScript).
 // Must be fully self-contained: it is serialized and cannot use outer scope.
-export async function openPopBox(channel) {
+export async function openPopBox(channel, emotesOn = false) {
   if (!('documentPictureInPicture' in window)) return 'Document Picture-in-Picture is not supported';
 
   // Preferences live in twitch.tv's localStorage under a namespaced key.
@@ -53,6 +53,7 @@ export async function openPopBox(channel) {
     // Only resume what we paused, and only if the tab is still on that channel.
     if (state.pausedByUs && location.pathname === tabPath) setTabPlaying(true);
     state.pausedByUs = false;
+    chrome.runtime.sendMessage({ type: 'popbox:closed' }).catch(() => {});
   });
 
   const doc = pip.document;
@@ -118,6 +119,8 @@ export async function openPopBox(channel) {
     </div>
     <div id="bar">
       <button id="pane-toggle" type="button">Show Chat</button>
+      <button id="emotes-toggle" type="button" aria-pressed="${emotesOn}"
+              title="7TV, BTTV and FFZ emotes in chat">Emotes: ${emotesOn ? 'On' : 'Off'}</button>
       <button id="layout-toggle" type="button"></button>
     </div>`;
 
@@ -145,6 +148,11 @@ export async function openPopBox(channel) {
     layout = layout === 'h' ? 'v' : 'h';
     applyLayout();
     save({ layout });
+  });
+
+  // The extension handles this (it may need to ask for permission first).
+  $('emotes-toggle').addEventListener('click', () => {
+    chrome.runtime.sendMessage({ type: 'popbox:toggle-emotes' }).catch(() => {});
   });
 
   paneBtn.addEventListener('click', () => {

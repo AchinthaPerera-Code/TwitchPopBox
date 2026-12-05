@@ -1,19 +1,40 @@
-// Runs inside the Twitch tab (injected via chrome.scripting.executeScript) after
-// the PopBox is open. Must be fully self-contained: it is serialized.
+// Runs inside the Twitch tab (injected via chrome.scripting.executeScript).
+// Must be fully self-contained: it is serialized.
+//
+// setEmotes(map) turns emote rendering on in the open PopBox chat;
+// setEmotes(null) turns it off and restores the original chat text.
 //
 // The PiP window and its chat iframe share the www.twitch.tv origin with this
 // tab, so we can watch the chat DOM directly and swap emote codes for images.
-export function attachEmotes(emotes) {
+export function setEmotes(emotes) {
+  const state = (window.__ttvPopBox ??= {});
   const pip = documentPictureInPicture.window;
   const frame = pip?.document.querySelector('#chat iframe');
+  const btn = pip?.document.getElementById('emotes-toggle');
+  if (btn) {
+    btn.textContent = emotes ? 'Emotes: On' : 'Emotes: Off';
+    btn.setAttribute('aria-pressed', String(Boolean(emotes)));
+  }
   if (!frame) return 'no PopBox chat';
 
-  const map = new Map(Object.entries(emotes));
-  if (!map.size) return 'no emotes';
+  state.emoteMap = emotes ? new Map(Object.entries(emotes)) : null;
 
   const TEXT = '[data-a-target="chat-message-text"], .text-fragment';
   const DONE = 'ttvpbDone';
   const HEIGHT = 28;
+
+  const teardown = (doc) => {
+    state.emoteObserver?.disconnect();
+    state.emoteObserver = null;
+    if (!doc?.documentElement?.dataset.ttvpb) return;
+    for (const el of doc.querySelectorAll('.ttvpb-line')) el.remove();
+    for (const el of doc.querySelectorAll('[data-ttvpb-done]')) {
+      el.style.display = '';
+      delete el.dataset[DONE];
+    }
+    doc.getElementById('ttvpb-style')?.remove();
+    delete doc.documentElement.dataset.ttvpb;
+  };
 
   const makeImg = (doc, code, e) => {
     const img = doc.createElement('img');
@@ -27,10 +48,9 @@ export function attachEmotes(emotes) {
     return img;
   };
 
-  const render = (el) => {
+  const render = (el, map) => {
     el.dataset[DONE] = '1';
-    const text = el.textContent;
-    const parts = text.split(/(\s+)/);
+    const parts = el.textContent.split(/(\s+)/);
     if (!parts.some((w) => map.has(w))) return;
 
     const doc = el.ownerDocument;
@@ -72,19 +92,21 @@ export function attachEmotes(emotes) {
     el.after(out);
   };
 
-  const scan = (root) => {
+  const scan = (root, map) => {
     if (root.nodeType !== 1) return;
-    if (root.matches(TEXT) && !root.dataset[DONE]) render(root);
-    for (const el of root.querySelectorAll(TEXT)) if (!el.dataset[DONE]) render(el);
+    if (root.matches(TEXT) && !root.dataset[DONE]) render(root, map);
+    for (const el of root.querySelectorAll(TEXT)) if (!el.dataset[DONE]) render(el, map);
   };
 
   const hook = () => {
+    const map = state.emoteMap;
     const doc = frame.contentDocument;
-    if (!doc?.body || !doc.location.href.startsWith('https://')) return;
+    if (!map?.size || !doc?.body || !doc.location.href.startsWith('https://')) return;
     if (doc.documentElement.dataset.ttvpb) return;
     doc.documentElement.dataset.ttvpb = '1';
 
     const style = doc.createElement('style');
+    style.id = 'ttvpb-style';
     style.textContent = `
       .ttvpb-emote { height: ${HEIGHT}px; vertical-align: middle; margin: -5px 0; }
       .ttvpb-stack { position: relative; display: inline-grid; vertical-align: middle; margin: -5px 0; }
@@ -92,13 +114,28 @@ export function attachEmotes(emotes) {
     `;
     doc.head.append(style);
 
-    scan(doc.body);
-    new MutationObserver((records) => {
-      for (const r of records) for (const n of r.addedNodes) scan(n);
-    }).observe(doc.body, { childList: true, subtree: true });
+    scan(doc.body, map);
+    state.emoteObserver = new MutationObserver((records) => {
+      for (const r of records) for (const n of r.addedNodes) scan(n, map);
+    });
+    state.emoteObserver.observe(doc.body, { childList: true, subtree: true });
   };
 
-  frame.addEventListener('load', hook); // also re-hooks if chat reloads
+  // Always start from a clean slate (also handles switching off, or a new map).
+  teardown(frame.contentDocument);
+
+  if (!frame.dataset.ttvpbHooked) {
+    frame.dataset.ttvpbHooked = '1';
+    // Re-hooks if the chat reloads; reads the current map from shared state.
+    frame.addEventListener('load', () => {
+      state.emoteObserver?.disconnect();
+      state.emoteObserver = null;
+      state.rehook?.();
+    });
+  }
+  state.rehook = hook;
+
+  if (!state.emoteMap) return 'off';
   hook();
   return 'ok';
 }

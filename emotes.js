@@ -2,6 +2,9 @@
 // Runs in the service worker, so host_permissions bypass CORS.
 // Result: { [code]: { u: 1x url, u2: 2x url, r?: width/height, z?: zero-width, p: provider } }
 
+// Optional host permissions, requested only when the user turns emotes on.
+export const EMOTE_ORIGINS = ['https://gql.twitch.tv/*', 'https://7tv.io/*', 'https://api.betterttv.net/*'];
+
 const TWITCH_WEB_CLIENT_ID = 'kimne78kx3ncx6brgo4mv6wki5h1ko'; // public web client id, used by BTTV/FFZ/7TV too
 const BTTV_ZERO_WIDTH = new Set([
   'SoSnowy', 'IceCold', 'SantaHat', 'TopHat', 'ReinDeer', 'CandyCane', 'cvMask', 'cvHazmat',
