@@ -8,7 +8,8 @@ A Chrome extension that allows you to open a Twitch stream and its chat in a flo
 
 - 📺 **Pop out any Twitch stream and chat** into a floating window.
 - 🪟 **Resizable and always-on-top**: Move and resize the window as you like.
-- 🔄 **Responsive layout**: Video and chat are side-by-side on large windows, and toggleable on small windows.
+- 🔄 **Horizontal or vertical layout**: Chat beside the stream, or chat as a strip below it (great for tall, narrow windows while gaming). Switch with the **Chat below / Chat beside** button; your choice is remembered.
+- ↔️ **Draggable divider**: Drag the purple bar to resize stream vs. chat (arrow keys work too, double-click resets). The size is remembered per layout.
 - 🖱️ **Toggle chat visibility**: In small windows, switch between video and chat with a button.
 - 🪶 **Lightweight**: No background content scripts. Code is injected only when you click the icon, and the layout is pure CSS (no JS runs while resizing).
 - 🔁 **Click again to refresh**: Re-clicking replaces the open PopBox instead of stacking windows.
@@ -30,9 +31,10 @@ A Chrome extension that allows you to open a Twitch stream and its chat in a flo
 1. **Go to any Twitch stream** (e.g., `https://www.twitch.tv/shroud`).
 2. Click the extension icon in your Chrome toolbar.
 3. A floating window will appear with the stream and chat.
-4. **Resize** the window as needed:
-   - On large windows, video and chat are side-by-side.
-   - On small windows, use the "Show Chat"/"Show Video" button to toggle between them.
+4. Hover the window to reveal the controls (top right):
+   - **Chat below / Chat beside** switches between vertical and horizontal layouts.
+   - Drag the purple divider to give the stream or chat more space.
+   - In a narrow side-by-side window, **Show Chat / Show Video** switches between the two.
 
 ---
 
