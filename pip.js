@@ -1,6 +1,6 @@
 // Runs inside the Twitch tab (injected via chrome.scripting.executeScript).
 // Must be fully self-contained: it is serialized and cannot use outer scope.
-export async function openPopBox(channel, emotesOn = false) {
+export async function openPopBox(channel) {
   if (!('documentPictureInPicture' in window)) return 'Document Picture-in-Picture is not supported';
 
   // Preferences live in twitch.tv's localStorage under a namespaced key.
@@ -119,8 +119,8 @@ export async function openPopBox(channel, emotesOn = false) {
     </div>
     <div id="bar">
       <button id="pane-toggle" type="button">Show Chat</button>
-      <button id="emotes-toggle" type="button" aria-pressed="${emotesOn}"
-              title="7TV, BTTV and FFZ emotes in chat">Emotes: ${emotesOn ? 'On' : 'Off'}</button>
+      <button id="emotes-toggle" type="button" aria-pressed="false"
+              title="7TV, BTTV and FFZ emotes in chat">Emotes</button>
       <button id="layout-toggle" type="button"></button>
     </div>`;
 

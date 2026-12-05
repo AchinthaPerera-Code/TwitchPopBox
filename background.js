@@ -47,10 +47,10 @@ async function emotesEnabled() {
 const getOpen = async () => (await chrome.storage.session.get('popbox')).popbox ?? null;
 const setOpen = (popbox) => chrome.storage.session.set({ popbox });
 
-async function applyEmotes(tabId, channel, emotesPromise) {
+async function applyEmotes(tabId, channel) {
   let emotes = null;
-  if (emotesPromise ?? (await emotesEnabled())) {
-    emotes = await (emotesPromise ?? fetchEmotes(channel)).catch((err) => {
+  if (await emotesEnabled()) {
+    emotes = await fetchEmotes(channel).catch((err) => {
       console.warn('[PopBox] emotes unavailable:', err.message);
       return {};
     });
@@ -93,23 +93,33 @@ chrome.action.onClicked.addListener(async (tab) => {
     return;
   }
 
-  // If emotes are on, start fetching right away, but don't wait for them:
-  // the PiP window must open while the click's user activation is still fresh.
-  const emotesOn = await emotesEnabled();
-  const emotesPromise = emotesOn ? fetchEmotes(channel) : null;
-  emotesPromise?.catch(() => {}); // handled in applyEmotes
-
+  // IMPORTANT: executeScript must be called before any `await` in this
+  // handler. Chrome only passes the click's user activation on to the
+  // injected script while the handler is still running synchronously, and
+  // documentPictureInPicture.requestWindow() refuses to open without it.
   // Injected only when clicked (activeTab), so nothing runs on Twitch otherwise.
-  const [{ result } = {}] = await chrome.scripting.executeScript({
+  const opening = chrome.scripting.executeScript({
     target: { tabId: tab.id },
     func: openPopBox,
-    args: [channel, emotesOn],
+    args: [channel],
   });
+
+  // Meanwhile, check the emote setting and start fetching if it's on.
+  const emotesPromise = emotesEnabled().then((on) => (on ? fetchEmotes(channel) : null));
+  emotesPromise.catch(() => {}); // handled in applyEmotes
+
+  const [{ result } = {}] = await opening;
   if (result && result !== 'ok') {
     await flashError(tab.id, `PopBox failed: ${result}`);
     return;
   }
 
   await setOpen({ tabId: tab.id, channel });
-  if (emotesOn) await applyEmotes(tab.id, channel, emotesPromise);
+  // Sets the Emotes button label, and shows emotes if they're on.
+  const emotes = await emotesPromise.catch(() => ({}));
+  await chrome.scripting.executeScript({
+    target: { tabId: tab.id },
+    func: setEmotes,
+    args: [emotes],
+  }).catch((err) => console.warn('[PopBox] could not update emotes:', err.message));
 });
